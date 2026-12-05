@@ -14,19 +14,26 @@ def summarize(text, count=5):
         return []
     if len(sentences) <= count:
         return sentences
-    vectorizer = TfidfVectorizer(stop_words="english")
-    matrix = vectorizer.fit_transform(sentences)
-    weights = matrix.sum(axis=1).A1
-    chosen = sorted(weights.argsort()[-count:])
-    return [sentences[i] for i in chosen]
+    try:
+        vectorizer = TfidfVectorizer(stop_words="english")
+        matrix = vectorizer.fit_transform(sentences)
+        weights = matrix.sum(axis=1).A1
+        chosen = sorted(weights.argsort()[-count:])
+        return [sentences[i] for i in chosen]
+    except ValueError:
+        # Fallback for text containing no usable terms after tokenization.
+        return sentences[:count]
 
 def keywords(text, limit=12):
-    vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), max_features=100)
-    matrix = vectorizer.fit_transform([text])
-    terms = vectorizer.get_feature_names_out()
-    scores = matrix.toarray()[0]
-    order = scores.argsort()[::-1]
-    return [terms[i] for i in order[:limit] if scores[i] > 0]
+    try:
+        vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), max_features=100)
+        matrix = vectorizer.fit_transform([text])
+        terms = vectorizer.get_feature_names_out()
+        scores = matrix.toarray()[0]
+        order = scores.argsort()[::-1]
+        return [terms[i] for i in order[:limit] if scores[i] > 0]
+    except ValueError:
+        return []
 
 def make_questions(text, limit=8):
     sentences = split_sentences(text)
